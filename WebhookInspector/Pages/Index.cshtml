@@ -1,0 +1,171 @@
+@page
+@model WebhookInspector.Pages.IndexModel
+
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Webhook Inspector</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      margin: 2rem;
+      max-width: 900px;
+    }
+
+    .row {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .card {
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 1rem;
+      margin-top: 1rem;
+    }
+
+    a {
+      color: #0b5fff;
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    code {
+      background: #f6f6f6;
+      padding: 0.15rem 0.3rem;
+      border-radius: 6px;
+    }
+
+    button {
+      padding: 0.6rem 1rem;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #f5f5f5;
+    }
+
+    input {
+      padding: 0.5rem 0.6rem;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      min-width: 80px;
+    }
+  </style>
+</head>
+
+<body>
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <h1 style="margin:0;">Webhook Inspector</h1>
+    @if (Model.AuthEnabled)
+    {
+      <form method="post" action="/?handler=Logout" style="margin:0;">
+        @Html.AntiForgeryToken()
+        <button type="submit" style="font-size:0.85rem;padding:0.3rem 0.7rem;">Sign out</button>
+      </form>
+    }
+  </div>
+
+  @if (Model.NgrokPublicUrl is not null)
+  {
+    <div class="card" style="background:#f0faf0;border-color:#b2d8b2;margin-bottom:1rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;">
+        <div>
+          <strong>🌐 Public tunnel active</strong>
+          <div style="margin-top:0.25rem;font-size:0.95rem;">
+            Base URL: <code>@Model.NgrokPublicUrl</code>
+          </div>
+        </div>
+        <button type="button" onclick="navigator.clipboard.writeText('@Model.NgrokPublicUrl')">Copy</button>
+      </div>
+    </div>
+  }
+
+  <form method="post" class="row">
+    @Html.AntiForgeryToken()
+    <input type="text" name="Name" placeholder="Optional name" />
+    <button type="submit">Create new endpoint</button>
+    <span>Creates a new <code>/hook/&lt;id&gt;</code> URL.</span>
+  </form>
+
+  @if (Model.CreatedEndpointUrl is not null)
+  {
+    <div class="card">
+      <div><strong>New endpoint created:</strong>
+        @if (Model.CreatedEndpointName is not null)
+        {
+          <strong> @Model.CreatedEndpointName</strong>
+        }
+      </div>
+      <div style="margin-top:0.5rem;">
+        <div>
+          <small style="color:#666;">Local:</small>
+          <code>@Model.CreatedEndpointUrl</code>
+        </div>
+        @if (Model.NgrokPublicUrl is not null)
+        {
+          <div style="margin-top:0.35rem;display:flex;align-items:center;gap:0.5rem;">
+            <small style="color:#666;">Public:</small>
+            <code>@Model.NgrokPublicUrl/hook/@Model.CreatedEndpointId</code>
+            <button type="button"
+              onclick="navigator.clipboard.writeText('@Model.NgrokPublicUrl/hook/@Model.CreatedEndpointId')"
+              style="padding:0.2rem 0.6rem;font-size:0.85rem;">
+              Copy
+            </button>
+          </div>
+        }
+      </div>
+      <div style="margin-top:0.5rem;">
+        <a href="/endpoints/@Model.CreatedEndpointId">Open endpoint page →</a>
+      </div>
+    </div>
+  }
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2 style="margin:0;">Recent endpoints</h2>
+      <form method="post" action="/?handler=DeleteAll"
+            onsubmit="return confirm('Are you sure you want to delete everything? This will permanently delete all endpoints and events.');">
+        @Html.AntiForgeryToken()
+        <button type="submit" style="color:#c00;">Delete everything</button>
+      </form>
+    </div>
+    @if (Model.Endpoints.Count == 0)
+    {
+      <div>No endpoints yet.</div>
+    }
+    else
+    {
+      <ul>
+        @foreach (var ep in Model.Endpoints)
+        {
+          <li>
+            @if (ep.IsPinned)
+            {
+              <small
+                style="display:inline-block;padding:0.15rem 0.5rem;border:1px solid #ddd;border-radius:999px;font-size:12px;">
+                📌 pinned</small>
+            }
+            <a href="/endpoints/@ep.Id">@ep.Name (@ep.Id)</a>
+            <small> — @ep.CreatedAt.ToString("u")</small>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <p style="margin-top:2rem; color:#666;">
+    API docs: <a href="/swagger">Swagger</a>
+  </p>
+</body>
+
+</html>

@@ -1,0 +1,184 @@
+@page "/events/{eventId}"
+@model WebhookInspector.Pages.Events.ViewModel
+
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Event @Model.Event?.Id</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      margin: 2rem;
+      max-width: 1000px;
+    }
+    .card {
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 1rem;
+      margin-top: 1rem;
+    }
+    .row {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    code,
+    pre {
+      background: #f6f6f6;
+      padding: 0.5rem;
+      border-radius: 8px;
+      display: block;
+      overflow: auto;
+    }
+    small {
+      color: #666;
+    }
+    a {
+      color: #0b5fff;
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    input {
+      padding: 0.5rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      width: 100%;
+    }
+
+    button {
+      padding: 0.5rem 1rem;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #f5f5f5;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="row">
+    <h1 style="margin:0;">Event <code>@Model.Event?.Id</code></h1>
+
+    @if (Model.Event is not null)
+    {
+      if (Model.Event.IsPinned)
+      {
+        <span style="padding:0.15rem 0.5rem;border:1px solid #ddd;border-radius:999px;font-size:12px;">📌 pinned</span>
+      }
+
+      <form method="post" action="/events/@Model.Event.Id?handler=TogglePin" style="margin:0;"
+            onsubmit="return confirmEventPinToggle(this);">
+
+        @Html.AntiForgeryToken()
+
+        <input type="hidden" name="pinned" value="@((!Model.Event.IsPinned).ToString().ToLowerInvariant())" />
+
+        <input type="hidden" name="force" value="false" />
+
+        <input type="hidden" name="isPinnedNow" value="@(Model.Event.IsPinned.ToString().ToLowerInvariant())" />
+
+        <input type="hidden" name="isEndpointPinned"
+          value="@(Model.Event.Endpoint.IsPinned.ToString().ToLowerInvariant())" />
+
+        <button type="submit">
+          @(Model.Event.IsPinned ? "Unpin" : "Pin")
+        </button>
+      </form>
+
+      <form method="post" action="/events/@Model.Event.Id?handler=Delete" style="margin:0;"
+            onsubmit="return confirmEventDelete(this);">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="isPinned" value="@(Model.Event.IsPinned.ToString().ToLowerInvariant())" />
+        <button type="submit" style="color:#c00;">Delete event</button>
+      </form>
+    }
+    <a href="/endpoints/@Model.Event?.EndpointId">← Back to endpoint</a>
+  </div>
+
+  @if (Model.Event is null)
+  {
+    <div class="card">Event not found.</div>
+  }
+  else
+  {
+    <div class="card">
+      <div><strong>Meta</strong></div>
+      <div><small>@Model.Event.ReceivedAtUtc.ToString("u")</small></div>
+      <div><code>@Model.Event.Method</code> @Model.Event.Path @Model.Event.QueryString</div>
+    </div>
+
+    <div class="card">
+      <div><strong>Headers</strong></div>
+      <pre>@Model.HeadersPretty</pre>
+    </div>
+
+    <div class="card">
+      <div><strong>Body</strong></div>
+      <pre>@Model.BodyPretty</pre>
+    </div>
+
+    <div class="card">
+      <div><strong>Replay</strong></div>
+
+      <form method="post" class="row">
+        @Html.AntiForgeryToken()
+        <input name="TargetUrl" value="@Model.TargetUrl" placeholder="https://your-target-url" />
+        <button type="submit">Replay</button>
+      </form>
+
+      @if (Model.ReplayResult is not null)
+      {
+        <div style="margin-top:1rem;">
+          <strong>Status:</strong> @Model.ReplayResult.StatusCode
+          <pre>@Model.ReplayResult.ResponseBody</pre>
+        </div>
+      }
+    </div>
+  }
+
+
+  <script>
+    function confirmEventDelete(form) {
+      const isPinned = form.elements["isPinned"].value === "true";
+      if (isPinned) {
+        return confirm("This event is pinned. Are you sure you want to delete it?");
+      }
+      return confirm("Are you sure you want to delete this event?");
+    }
+  </script>
+
+  <script>
+    function confirmEventPinToggle(form) {
+      const isPinnedNow = form.elements["isPinnedNow"].value === "true";
+      const isEndpointPinned = form.elements["isEndpointPinned"].value === "true";
+
+      if (isPinnedNow) return true;
+
+      if (!isEndpointPinned) {
+        const ok = confirm(
+          `Pinning this event will also pin its endpoint.\n\nContinue?`
+        );
+
+        if (!ok) return false;
+        form.elements["force"].value = "true";
+        return true;
+      }
+
+      return true;
+    }
+  </script>
+</body>
+
+</html>

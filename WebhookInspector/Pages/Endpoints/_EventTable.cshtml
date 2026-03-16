@@ -1,0 +1,48 @@
+@model WebhookInspector.Pages.Endpoints.ViewModel
+
+@if (Model.Events.Count == 0)
+{
+  <div>No events yet.</div>
+}
+else
+{
+  <table>
+    <thead>
+      <tr>
+        <th>Time (UTC)</th>
+        <th>Method</th>
+        <th>Path</th>
+        <th>Query</th>
+        <th></th>
+        <th></th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @foreach (var e in Model.Events)
+      {
+        <tr>
+          <td><small>@e.ReceivedAtUtc.ToString("u")</small></td>
+          <td><code>@e.Method</code></td>
+          <td>@e.Path</td>
+          <td><small>@e.QueryString</small></td>
+          <td>
+            @if (e.IsPinned)
+            {
+              <small style="display:inline-block;padding:0.15rem 0.5rem;border:1px solid #ddd;border-radius:999px;font-size:12px;">📌 pinned</small>
+            }
+          </td>
+          <td><a href="/events/@e.Id">View →</a></td>
+          <td>
+            <form method="post" action="/events/@e.Id?handler=Delete" style="margin:0;"
+                  onsubmit="return confirmEventDelete(this);">
+              @Html.AntiForgeryToken()
+              <input type="hidden" name="isPinned" value="@e.IsPinned.ToString().ToLowerInvariant()" />
+              <button type="submit" style="color:#c00;padding:0.25rem 0.6rem;">Delete</button>
+            </form>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}
